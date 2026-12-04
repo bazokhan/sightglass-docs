@@ -44,8 +44,22 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
+// Deploy stamp: Coolify sets SOURCE_COMMIT in the running container, so this
+// names the commit the live site was deployed from. Answered before SSR so it
+// never depends on the router.
+const STARTED = new Date().toISOString();
+
+function versionResponse(): Response {
+  const commit = (typeof process !== "undefined" && process.env?.["SOURCE_COMMIT"]) || "unknown";
+  return new Response(JSON.stringify({ commit, started: STARTED }), {
+    status: 200,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
 export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
+    if (new URL(request.url).pathname === "/version.json") return versionResponse();
     try {
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
