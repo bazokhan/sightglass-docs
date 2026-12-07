@@ -1,0 +1,28 @@
+name: CI
+
+# Minimal on purpose: one step that already exists in the repo, `bun run check`, which validates
+# the content, lints and builds. This repository is public, so it runs on a GitHub-hosted runner at
+# no cost and needs no self-hosted runner registered on it.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - id: clock
+        run: echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v6
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - name: Runner and wall clock
+        if: always()
+        run: echo "job=${{ github.job }} runner=${{ runner.name }} (${{ runner.os }}) wall_clock=$(( $(date +%s) - ${{ steps.clock.outputs.start }} ))s"
